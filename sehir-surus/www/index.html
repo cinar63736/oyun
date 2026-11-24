@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Şehir Sürüş</title>
+<style>
+  :root {
+    --bg: #0b0d10; --panel: rgba(16,19,24,.82); --panel-solid: #141820; --line: rgba(255,255,255,.14);
+    --text: #f2f4f7; --muted: #9aa4b2; --accent: #ff7a1a; --accent-ink: #1a0d00; --good: #3ddc84; --bad: #ff4d4d;
+    --btn: clamp(62px, 15vmin, 104px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; overscroll-behavior: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+
+  /* --- ekranlar --- */
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); z-index: 20; }
+  #loading { background: var(--bg); flex-direction: column; gap: 14px; z-index: 40; text-align: center; }
+  #loading .bar { width: min(320px, 70vw); height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+  #loading .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #loadmsg { color: var(--muted); font-size: 14px; max-width: 80vw; word-break: break-word; }
+  #loadmsg.err { color: var(--bad); }
+  h1 { margin: 0; font-size: clamp(26px, 6vmin, 46px); letter-spacing: .04em; font-weight: 800; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); margin: 4px 0 0; font-size: clamp(13px, 2.4vmin, 16px); }
+
+  #menu { background: radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55)); display: block; padding: 0; pointer-events: none; }
+  #menu > * { pointer-events: auto; }
+  #menu .gtop { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 0; right: 0; text-align: center; pointer-events: none; }
+  #menu .gtop h1 { font-size: clamp(20px, 5vmin, 34px); }
+  .gidx { color: var(--muted); font-size: 13px; margin-top: 2px; letter-spacing: .12em; }
+  .gleft { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); width: min(230px, 28vw); background: rgba(10,12,16,.62); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; backdrop-filter: blur(8px); }
+  .gname { font-size: clamp(18px, 3.6vmin, 26px); font-weight: 800; line-height: 1.1; }
+  .gsub { color: var(--muted); font-size: clamp(11px, 2vmin, 13px); margin: 4px 0 12px; }
+  .stat { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 11px; letter-spacing: .08em; color: var(--muted); }
+  .stat span { width: 56px; }
+  .stat i { flex: 1; height: 6px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; display: block; }
+  .stat b { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #ffd24d); border-radius: 99px; }
+  .arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 56px; height: 76px; border-radius: 16px; border: 1px solid var(--line); background: rgba(10,12,16,.55); color: var(--text); font-size: 44px; line-height: 1; cursor: pointer; backdrop-filter: blur(6px); }
+  .arrow.l { left: calc(max(16px, env(safe-area-inset-left)) + min(230px, 28vw) + 14px); }
+  .arrow.r { right: calc(max(16px, env(safe-area-inset-right)) + min(230px, 28vw) + 14px); }
+  .arrow:active { transform: translateY(-50%) scale(.95); }
+  .gright { position: absolute; right: max(16px, env(safe-area-inset-right)); top: 50%; transform: translateY(-50%); width: min(230px, 28vw); display: flex; flex-direction: column; gap: 8px; background: rgba(10,12,16,.62); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; backdrop-filter: blur(8px); }
+  .glabel { font-size: 11px; letter-spacing: .14em; color: var(--muted); }
+  .gright #swatches { margin: 0 0 6px; justify-content: flex-start; }
+  .gright .btn { width: 100%; padding: 10px 12px; }
+  .gright .btn.primary { padding: 12px; }
+  .btn.sm { padding: 8px 6px; font-size: 12px; width: auto; flex: 1; }
+  @media (max-height: 430px) { .gleft, .gright { padding: 10px 12px; } .sw { width: 28px; height: 28px; } .gright .btn { padding: 8px; font-size: 13px; } }
+  .card { appearance: none; border: 2px solid var(--line); background: var(--panel); color: var(--text); border-radius: 16px; padding: 12px 18px; min-width: min(220px, 40vw); text-align: left; cursor: pointer; font: inherit; backdrop-filter: blur(6px); }
+  .card b { display: block; font-size: clamp(15px, 3vmin, 20px); }
+  .card small { color: var(--muted); font-size: clamp(11px, 2vmin, 13px); }
+  .card.sel { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,122,26,.25); }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; align-items: center; }
+  .btn { appearance: none; border: 0; border-radius: 14px; padding: 12px 22px; font: inherit; font-weight: 700; font-size: clamp(14px, 2.8vmin, 18px); cursor: pointer; color: var(--text); background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; padding: 14px 40px; }
+  .btn:active { transform: scale(.97); }
+  .hint { color: var(--muted); font-size: 12px; text-align: center; }
+  .panel { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; max-width: min(640px, 92vw); max-height: 88vh; overflow: auto; touch-action: pan-y; }
+  .panel h2 { margin: 0 0 10px; font-size: 20px; }
+  .panel p, .panel li { color: #cfd6df; font-size: 14px; line-height: 1.5; }
+  .panel a { color: var(--accent); }
+  .panel ul { padding-left: 18px; margin: 6px 0 12px; }
+  #pause, #about { background: rgba(0,0,0,.55); flex-direction: column; gap: 12px; }
+
+  /* --- HUD --- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  #speedbox { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); text-align: center; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+  #speed { font-size: clamp(34px, 9vmin, 64px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  #speed small { font-size: .34em; color: var(--muted); margin-left: 4px; font-weight: 600; }
+  #gear { font-size: clamp(14px, 3.2vmin, 22px); font-weight: 800; color: var(--accent); }
+  #rpm { width: clamp(120px, 26vmin, 220px); height: 7px; background: rgba(255,255,255,.18); border-radius: 99px; margin: 5px auto 0; overflow: hidden; }
+  #rpm i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--good), #ffd24d 70%, var(--bad)); }
+  #topbtns { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); display: flex; gap: 8px; pointer-events: auto; }
+  #topleft { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); pointer-events: auto; }
+  .ib { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 18px; font-weight: 800; display: grid; place-items: center; cursor: pointer; }
+  #toast { position: absolute; top: 14%; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: 8px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .25s; }
+  #toast.on { opacity: 1; }
+  #kbhint { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); color: var(--muted); font-size: 12px; line-height: 1.5; text-shadow: 0 1px 4px #000; }
+
+  /* --- dokunmatik kontroller --- */
+  #touch { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+  .tb { position: absolute; pointer-events: auto; width: var(--btn); height: var(--btn); border-radius: 22px; border: 2px solid var(--line); background: rgba(20,24,32,.55); color: var(--text); font-weight: 800; font-size: clamp(12px, 2.6vmin, 16px); display: grid; place-items: center; text-align: center; touch-action: none; backdrop-filter: blur(3px); }
+  .tb.on { background: rgba(255,122,26,.7); border-color: var(--accent); color: var(--accent-ink); }
+  .tb svg { width: 46%; height: 46%; fill: currentColor; }
+  #bL { left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); }
+  #bR { left: calc(max(14px, env(safe-area-inset-left)) + var(--btn) + 14px); bottom: max(14px, env(safe-area-inset-bottom)); }
+  #bGas { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); height: calc(var(--btn) * 1.45); width: calc(var(--btn) * 1.15); }
+  #bBrake { right: calc(max(14px, env(safe-area-inset-right)) + var(--btn) * 1.15 + 14px); bottom: max(14px, env(safe-area-inset-bottom)); }
+  #bHB { right: calc(max(14px, env(safe-area-inset-right)) + var(--btn) * 1.15 + 14px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--btn) + 12px); width: calc(var(--btn) * .8); height: calc(var(--btn) * .8); }
+  #bHB, #bWh { font-size: clamp(9px, 2vmin, 12px); }
+  #bWh { right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--btn) * 1.45 + 12px); width: calc(var(--btn) * .8); height: calc(var(--btn) * .8); }
+
+  #bAct { right: calc(max(14px, env(safe-area-inset-right)) + var(--btn) * 1.15 + 14px + var(--btn) + 14px); bottom: max(14px, env(safe-area-inset-bottom)); background: rgba(61,220,132,.35); border-color: var(--good); }
+  #bAct.dim { opacity: .35; }
+  #cards { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  #swatches { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; transition: opacity .2s; }
+  #swatches.dim { opacity: .25; pointer-events: none; }
+  .sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; padding: 0; }
+  .sw.sel { border-color: #fff; box-shadow: 0 0 0 3px var(--accent); }
+  #money { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); padding: 6px 16px; border-radius: 99px; font-weight: 800; font-size: 16px; color: var(--good); }
+  #job { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 42px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); padding: 6px 14px; border-radius: 14px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  #jobArrow { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 18px solid var(--accent); transition: transform .08s linear; }
+  #mini { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: 120px; height: 120px; border-radius: 50%; border: 2px solid var(--line); box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  .ib.on { background: var(--accent); color: var(--accent-ink); }
+  #info { position: absolute; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 180px); width: 150px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 9px; font-size: 12px; line-height: 1.35; }
+  #clockRow { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  #clk { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #prayTxt { color: var(--muted); font-size: 11px; text-align: right; }
+  #prayTxt.due { color: #7dffb0; font-weight: 700; }
+  #resp { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 10px; color: var(--muted); letter-spacing: .06em; }
+  #resp i { flex: 1; height: 6px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; display: block; }
+  #respBar { display: block; height: 100%; width: 50%; background: #3ddc84; border-radius: 99px; transition: width .3s; }
+  #respVal { color: var(--text); font-weight: 700; white-space: nowrap; }
+  #prayBox { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); min-width: min(300px, 70vw); text-align: center; background: var(--panel); border: 1px solid var(--good); border-radius: 14px; padding: 10px 16px; }
+  #prayLbl { font-size: 18px; font-weight: 800; }
+  #prayBar { height: 100%; width: 0; background: var(--good); display: block; }
+  #prayBox .pb { height: 6px; background: rgba(255,255,255,.14); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  #prayBox small { color: var(--muted); font-size: 11px; }
+  #dlg { position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(680px, 94vw); z-index: 16; pointer-events: auto; background: rgba(14,17,22,.94); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; max-height: 62vh; overflow: auto; touch-action: pan-y; }
+  #dlgName { font-size: 12px; letter-spacing: .1em; color: var(--accent); font-weight: 800; text-transform: uppercase; }
+  #dlgText { font-size: 15px; line-height: 1.45; margin: 6px 0 10px; color: #e8edf3; }
+  #dlgOpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px; }
+  .dopt { appearance: none; text-align: left; font: inherit; font-size: 14px; color: var(--text); background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; cursor: pointer; }
+  .dopt:active { background: rgba(255,122,26,.35); }
+  .dopt kbd { display: inline-block; min-width: 18px; text-align: center; background: rgba(255,255,255,.14); border-radius: 5px; font-size: 11px; margin-right: 6px; padding: 1px 4px; }
+  @media (max-height: 430px) { #info { top: calc(max(10px, env(safe-area-inset-top)) + 176px); } #dlgText { font-size: 14px; } #dlg { max-height: 70vh; } }
+  #prompt { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--good); padding: 8px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: opacity .2s; }
+  #prompt.on { opacity: 1; }
+  #rotate { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="topleft"><button class="ib" id="btnPause" aria-label="Menü">☰</button></div>
+  <div id="topbtns">
+    <button class="ib" id="btnJob" aria-label="Kurye görevi">📦</button>
+    <button class="ib" id="btnCam" aria-label="Kamera">📷</button>
+    <button class="ib" id="btnSiren" aria-label="Siren">🚨</button>
+    <button class="ib" id="btnReset" aria-label="Başa dön">↺</button>
+  </div>
+  <div id="money">₺0</div>
+  <div id="job" class="hidden"><div id="jobArrow"></div><span id="jobTxt"></span></div>
+  <canvas id="mini" width="240" height="240"></canvas>
+  <div id="info"><div id="clockRow"><b id="clk">10:00</b><span id="prayTxt"></span></div><div id="resp"><span>SAYGINLIK</span><i><b id="respBar"></b></i><em id="respVal" style="font-style:normal">50</em></div></div>
+  <div id="prayBox" class="hidden"><div id="prayLbl"></div><div class="pb"><b id="prayBar"></b></div><small>Hareket edersen namaz yarıda kalır</small></div>
+  <div id="prompt"></div>
+  <div id="speedbox">
+    <div id="speed">0<small>km/sa</small></div>
+    <div id="gear">N</div>
+    <div id="rpm"><i></i></div>
+  </div>
+  <div id="kbhint">↑↓←→ / WASD: sür · Boşluk: el freni · Shift: wheelie · C: kamera · F: siren · R: başa dön · Esc: menü</div>
+  <div id="toast"></div>
+</div>
+
+<div id="dlg" class="hidden"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgOpts"></div></div>
+
+<div id="touch" class="hidden">
+  <div class="tb" id="bL"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8 2-2L11 12l6.5-6z"/></svg></div>
+  <div class="tb" id="bR"><svg viewBox="0 0 24 24"><path d="M8.5 4l-2 2L13 12l-6.5 6 2 2L17 12z"/></svg></div>
+  <div class="tb" id="bAct">BİN</div>
+  <div class="tb" id="bBrake">FREN</div>
+  <div class="tb" id="bGas">GAZ</div>
+  <div class="tb" id="bHB">EL<br>FRENİ</div>
+  <div class="tb hidden" id="bWh">WHEELIE</div>
+</div>
+
+<div id="menu" class="screen hidden">
+  <div class="gtop"><h1>ŞEHİR <span>SÜRÜŞ</span></h1><div class="gidx" id="gIdx"></div></div>
+  <div class="gleft">
+    <div id="gName" class="gname"></div>
+    <div id="gSub" class="gsub"></div>
+    <div id="gStats"></div>
+  </div>
+  <button class="arrow l" id="gPrev" aria-label="Önceki araç">&#8249;</button>
+  <button class="arrow r" id="gNext" aria-label="Sonraki araç">&#8250;</button>
+  <div class="gright">
+    <div class="glabel">RENK</div>
+    <div id="swatches"></div>
+    <button class="btn primary" id="btnStart">EVDEN BAŞLA</button>
+    <button class="btn" id="btnStartVeh">Doğrudan araca bin</button>
+    <div class="row" style="margin-top:4px">
+      <button class="btn sm" id="btnQuality">Kalite: Orta</button>
+      <button class="btn sm" id="btnSound">Ses: Açık</button>
+      <button class="btn sm" id="btnAbout">Hakkında</button>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <h1>DURAKLATILDI</h1>
+  <div class="row" style="flex-direction:column;align-items:stretch;min-width:min(260px,70vw)">
+    <button class="btn primary" id="pResume">DEVAM</button>
+    <button class="btn" id="pChange">Araç değiştir</button>
+    <button class="btn" id="pQuality">Kalite: Orta</button>
+    <button class="btn" id="pSound">Ses: Açık</button>
+    <button class="btn" id="pAbout">Hakkında</button>
+  </div>
+</div>
+
+<div id="about" class="screen hidden">
+  <div class="panel">
+    <h2>Hakkında ve Krediler</h2>
+    <p>Bu oyundaki 3B modeller Sketchfab'da <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> lisansıyla paylaşılmıştır. Modeller oyun için sadeleştirildi (poligon sayısı azaltıldı, dokular küçültüldü, parçalar birleştirildi).</p>
+    <ul>
+      <li><b>CCity Building Set 1</b> (şehir bölgesi: yollar, binalar, nesneler) — Neberkenezer · Sketchfab</li>
+      <li><b>Modern Night Building – Game Ready</b> (gökdelenler) — Ishxxn · Sketchfab</li>
+      <li><b>Modern Two-Story Motel</b> — ahmadmughal2023 · Sketchfab</li>
+      <li><b>Abandoned Building – Lowpoly</b> — Frid.blend · Sketchfab</li>
+      <li><b>Ducati XDiavel S</b> (güç cruiser motosiklet) — amogusstrikesback2 · Sketchfab</li>
+      <li><b>Honda PCX</b> (scooter) — DevanirGrau · <a href="https://sketchfab.com/3d-models/honda-pcx-cb4b2c153e204b88bd3848af1157eb47" target="_blank" rel="noopener">Sketchfab</a></li>
+      <li><b>Honda Civic Type-R</b> — shindedhirendra780 · <a href="https://sketchfab.com/3d-models/honda-civic-type-r-770a5c9b025449f59769d8cd27d915bb" target="_blank" rel="noopener">Sketchfab</a></li>
+      <li><b>Peugeot 301 FREE</b> — arturalmakaew · <a href="https://sketchfab.com/3d-models/peugeot-301-free-53d2c65814524692a618bdad9921c06d" target="_blank" rel="noopener">Sketchfab</a> (jant ve lastikler bu oyun için eklendi, renk değiştirilebilir)</li>
+      <li><b>Police car</b> — Mateusz Woliński (jeandiz) · <a href="https://sketchfab.com/3d-models/police-car-9166b13b6ae341f4bfc093edb71d74f4" target="_blank" rel="noopener">Sketchfab</a></li>
+      <li><b>Apartments</b> (ev) — SrMonteiro · <a href="https://sketchfab.com/3d-models/apartments-6b81c0e9b2b34f9f892670a673f254db" target="_blank" rel="noopener">Sketchfab</a></li>
+      <li><b>Blue Mosque, Istanbul (night lit)</b> — Dimiter · <a href="https://sketchfab.com/3d-models/blue-mosque-istanbul-night-lit-8373fe439d1440ebb7a2736b3e12dcf8" target="_blank" rel="noopener">Sketchfab</a></li>
+    </ul>
+    <p>Karakter bu oyun için kodla üretilmiştir. Honda, Peugeot ve ilgili markalar sahiplerinin tescilli markalarıdır; bu oyun onlarla bağlantılı veya onaylı değildir.</p>
+    <div class="row"><button class="btn primary" id="aClose">Kapat</button></div>
+  </div>
+</div>
+
+<div id="loading" class="screen">
+  <h1>ŞEHİR <span>SÜRÜŞ</span></h1>
+  <div class="bar"><i id="loadbar"></i></div>
+  <div id="loadmsg">Yükleniyor…</div>
+</div>
+
+<div id="rotate"><h1>↻</h1><p class="sub">Oynamak için telefonu yatay çevir</p></div>
+
+<script>
+/* Kütüphane yükleyici: önce yerel lib/ klasörü (uygulama paketi için), olmazsa CDN. */
+(function () {
+  var msg = document.getElementById('loadmsg');
+  function showErr(t) { msg.className = 'err'; msg.textContent = t; }
+  window.__showErr = showErr;
+  window.addEventListener('error', function (e) { showErr('Hata: ' + (e.message || e.error) + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '')); });
+  window.addEventListener('unhandledrejection', function (e) { showErr('Hata: ' + (e.reason && (e.reason.message || e.reason))); });
+  function load(srcs, cb) {
+    var i = 0;
+    (function next() {
+      if (i >= srcs.length) return cb(new Error('Yüklenemedi: ' + srcs[0]));
+      var s = document.createElement('script'); s.src = srcs[i++]; s.onload = function () { cb(null); }; s.onerror = next; document.head.appendChild(s);
+    })();
+  }
+  var V = '0.145.0', CDN = 'https://cdn.jsdelivr.net/npm/three@' + V;
+  var chain = [
+    [['lib/three.min.js', CDN + '/build/three.min.js', 'https://unpkg.com/three@' + V + '/build/three.min.js']],
+    [['lib/GLTFLoader.js', CDN + '/examples/js/loaders/GLTFLoader.js', 'https://unpkg.com/three@' + V + '/examples/js/loaders/GLTFLoader.js']],
+    [['js/physics.js']],
+    [['js/walker.js']],
+    [['js/city.js']],
+    [['js/life.js']],
+    [['js/interior.js']],
+    [['js/game.js']]
+  ];
+  (function run(k) {
+    if (k >= chain.length) return;
+    load(chain[k][0], function (err) { if (err) return showErr(err.message + ' — internet bağlantını kontrol et.'); run(k + 1); });
+  })(0);
+})();
+</script>
+</body>
+</html>
